@@ -1,20 +1,32 @@
 import { useState } from 'react';
 import { Button } from './ui/button';
-import { Input } from './ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
-import { Label } from './ui/label';
-import { Mail, Lock } from 'lucide-react';
+import { Alert, AlertDescription } from './ui/alert';
+import { Mail, AlertCircle, Loader2 } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
 
 interface LoginScreenProps {
   onLogin: () => void;
 }
 
 export function LoginScreen({ onLogin }: LoginScreenProps) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const { signIn, isLoading, error, clearError } = useAuth();
+  const [useDemo, setUseDemo] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGmailAuth = async () => {
+    clearError();
+    try {
+      await signIn();
+      setTimeout(() => {
+        onLogin();
+      }, 3000);
+    } catch (error) {
+      console.error('Gmail auth failed:', error);
+    }
+  };
+
+  const handleDemoLogin = () => {
+    setUseDemo(true);
     onLogin();
   };
 
@@ -30,38 +42,53 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
             Sign in to get intelligent, brief summaries of your emails with AI-powered insights
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="your.email@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-            <Button type="submit" className="w-full">
-              <Lock className="mr-2 h-4 w-4" />
-              Sign In
+        <CardContent className="space-y-4">
+          {error && (
+            <Alert className="border-red-200 bg-red-50">
+              <AlertCircle className="h-4 w-4 text-red-600" />
+              <AlertDescription className="text-red-700">{error}</AlertDescription>
+            </Alert>
+          )}
+
+          <div className="space-y-3">
+            <Button 
+              onClick={handleGmailAuth} 
+              className="w-full bg-blue-600 hover:bg-blue-700"
+              disabled={isLoading}
+            >
+              {isLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Mail className="mr-2 h-4 w-4" />
+              )}
+              {isLoading ? 'Connecting to Gmail...' : 'Connect with Gmail'}
             </Button>
-          </form>
-          <div className="mt-6 text-center">
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-card px-2 text-muted-foreground">Or</span>
+              </div>
+            </div>
+
+            <Button 
+              onClick={handleDemoLogin} 
+              variant="outline"
+              className="w-full"
+              disabled={isLoading}
+            >
+              Try Demo Version
+            </Button>
+          </div>
+
+          <div className="mt-6 text-center space-y-2">
             <p className="text-sm text-muted-foreground">
-              Demo credentials: any email/password combination
+              Connect your Gmail account to get AI-powered email insights
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Your data is secure and only used to generate summaries
             </p>
           </div>
         </CardContent>

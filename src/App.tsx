@@ -3,6 +3,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { EmailSyncStatus } from './components/EmailSyncStatus';
 import { Dashboard } from './components/Dashboard';
 import { EmailResultsScreen } from './components/EmailResultsScreen';
+import { useAuth } from './hooks/useAuth';
 
 type AppState = 'login' | 'syncing' | 'dashboard' | 'results';
 
@@ -10,11 +11,19 @@ export default function App() {
   const [currentState, setCurrentState] = useState<AppState>('login');
   const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [selectedQuery, setSelectedQuery] = useState<string>('');
+  const { isAuthenticated, signOut } = useAuth();
 
   // Update document title
   useEffect(() => {
     document.title = 'Briefly.AI - Intelligent Email Summaries';
   }, []);
+
+  // Check authentication status on mount
+  useEffect(() => {
+    if (isAuthenticated && currentState === 'login') {
+      setCurrentState('syncing');
+    }
+  }, [isAuthenticated, currentState]);
 
   const handleLogin = () => {
     setCurrentState('syncing');
@@ -35,6 +44,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    signOut();
     setCurrentState('login');
     setSelectedCategory('');
     setSelectedQuery('');

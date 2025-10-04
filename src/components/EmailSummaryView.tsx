@@ -1,6 +1,8 @@
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
+import { Alert, AlertDescription } from './ui/alert';
 import { 
   BarChart3, 
   Clock, 
@@ -11,91 +13,73 @@ import {
   Users, 
   AlertCircle,
   CheckCircle,
-  ArrowRight
+  ArrowRight,
+  Loader2
 } from 'lucide-react';
+import { useEmails, EmailSummary } from '../hooks/useEmails';
 
 interface EmailSummaryViewProps {
   timeframe: '12h' | '24h';
 }
 
 export function EmailSummaryView({ timeframe }: EmailSummaryViewProps) {
+  const [summaryData, setSummaryData] = useState<EmailSummary | null>(null);
+  const { getEmailSummary, isLoading, error } = useEmails();
   const isLast24Hours = timeframe === '24h';
-  
-  const summaryData = {
-    totalEmails: isLast24Hours ? 47 : 23,
-    importantEmails: isLast24Hours ? 8 : 4,
-    packagesTracked: isLast24Hours ? 3 : 2,
-    eventsFound: isLast24Hours ? 5 : 2,
-    unreadCount: isLast24Hours ? 12 : 6,
-    topSenders: isLast24Hours ? ['Amazon', 'Work Team', 'Bank', 'Netflix', 'LinkedIn'] : ['Amazon', 'Work Team', 'Bank']
-  };
 
-  const highlights = isLast24Hours ? [
-    {
-      type: 'package',
-      icon: Package,
-      title: '3 Package Updates',
-      description: 'MacBook Pro arriving today, 2 Amazon deliveries in transit',
-      color: 'text-orange-600',
-      bgColor: 'bg-orange-50',
-      action: 'View Details'
-    },
-    {
-      type: 'event',
-      icon: Calendar,
-      title: '5 Upcoming Events',
-      description: 'Team meeting in 2 hours, dentist appointment tomorrow',
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-50',
-      action: 'View Calendar'
-    },
-    {
-      type: 'important',
-      icon: AlertCircle,
-      title: '8 Important Emails',
-      description: 'Interview follow-up, bank notification, project deadline reminder',
-      color: 'text-red-600',
-      bgColor: 'bg-red-50',
-      action: 'Review Now'
-    },
-    {
-      type: 'work',
-      icon: Users,
-      title: '12 Work Communications',
-      description: 'Project updates, meeting invites, team announcements',
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-50',
-      action: 'Open Workspace'
-    }
-  ] : [
-    {
-      type: 'package',
-      icon: Package,
-      title: '2 Package Updates',
-      description: 'MacBook Pro out for delivery, Amazon package delivered',
-      color: 'text-orange-600',
-      bgColor: 'bg-orange-50',
-      action: 'View Details'
-    },
-    {
-      type: 'event',
-      icon: Calendar,
-      title: '2 Upcoming Events',
-      description: 'Team meeting in 2 hours, doctor appointment reminder',
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-50',
-      action: 'View Calendar'
-    },
-    {
-      type: 'important',
-      icon: AlertCircle,
-      title: '4 Important Emails',
-      description: 'Interview confirmation, project deadline, bank alert',
-      color: 'text-red-600',
-      bgColor: 'bg-red-50',
-      action: 'Review Now'
-    }
-  ];
+  useEffect(() => {
+    const fetchSummary = async () => {
+      try {
+        const summary = await getEmailSummary(timeframe);
+        setSummaryData(summary);
+      } catch (err) {
+        console.error('Failed to fetch email summary:', err);
+      }
+    };
+
+    fetchSummary();
+  }, [timeframe, getEmailSummary]);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <span className="ml-2 text-muted-foreground">Generating email summary...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Alert className="border-red-200 bg-red-50">
+        <AlertCircle className="h-4 w-4 text-red-600" />
+        <AlertDescription className="text-red-700">{error}</AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (!summaryData) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-muted-foreground">No summary data available.</p>
+      </div>
+    );
+  }
+
+  // Map icon names to actual icon components
+  const getIconComponent = (iconName: string) => {
+    const iconMap: Record<string, React.ComponentType<any>> = {
+      Package,
+      Calendar,
+      Users,
+      AlertCircle,
+      Mail,
+      CheckCircle,
+      BarChart3,
+      TrendingUp,
+    };
+    return iconMap[iconName] || Mail;
+  };
 
   const categoryBreakdown = isLast24Hours ? [
     { name: 'Work & Business', count: 15, percentage: 32 },
@@ -152,10 +136,7 @@ export function EmailSummaryView({ timeframe }: EmailSummaryViewProps) {
       <Card>
         <CardContent className="p-6">
           <p className="text-muted-foreground leading-relaxed">
-            {isLast24Hours 
-              ? `In the past 24 hours, you received ${summaryData.totalEmails} emails with significant activity across multiple categories. Your MacBook Pro order is out for delivery and should arrive today, while two Amazon packages are currently in transit. You have ${summaryData.eventsFound} upcoming events including a team meeting in 2 hours and a dentist appointment tomorrow. Work communications dominated your inbox with 15 emails including project updates, meeting invitations, and team announcements. Banking and financial notifications require attention, including important security alerts and payment confirmations. Additionally, you received several newsletters and social updates that can be reviewed when convenient.`
-              : `Over the last 12 hours, you received ${summaryData.totalEmails} emails with focused activity in key areas. Your MacBook Pro package is out for delivery and expected to arrive today, with one additional Amazon delivery confirmed. You have 2 important upcoming events: a team meeting scheduled in 2 hours and a doctor appointment reminder. Work-related emails made up the majority of communications with 8 messages including project deadlines, collaboration requests, and meeting confirmations. A few important personal emails require attention, including banking notifications and interview follow-ups that need prompt responses.`
-            }
+            {summaryData.summary}
           </p>
         </CardContent>
       </Card>
@@ -170,8 +151,8 @@ export function EmailSummaryView({ timeframe }: EmailSummaryViewProps) {
         </CardHeader>
         <CardContent>
           <div className="grid gap-4">
-            {highlights.map((highlight) => {
-              const Icon = highlight.icon;
+            {summaryData.highlights.map((highlight) => {
+              const Icon = getIconComponent(highlight.icon);
               return (
                 <div 
                   key={highlight.type}
