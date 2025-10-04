@@ -1,3 +1,4 @@
+import { isDemoMode } from '../demo/config';
 import { useState, useEffect, useCallback } from 'react';
 import { gmailApi, AuthResponse, GmailProfile } from '../services/gmail-api';
 
@@ -18,6 +19,11 @@ export function useAuth() {
 
   // Check if user is already authenticated on mount
   useEffect(() => {
+    // DEMO_PATCH: auto-auth in demo mode
+    if (isDemoMode) {
+      setAuthState({ isAuthenticated: true, isLoading: false, profile: { emailAddress: 'alex.rivera@briefly.ai', messagesTotal: 1247, threadsTotal: 892, historyId: 'demo' }, error: null });
+      return;
+    }
     const checkAuth = async () => {
       try {
         if (gmailApi.isAuthenticated()) {

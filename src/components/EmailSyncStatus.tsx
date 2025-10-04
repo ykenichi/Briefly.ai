@@ -1,3 +1,4 @@
+import { isDemoMode } from '../demo/config';
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { Button } from './ui/button';
@@ -13,6 +14,24 @@ interface EmailSyncStatusProps {
 
 export function EmailSyncStatus({ onSyncComplete }: EmailSyncStatusProps) {
   const [syncProgress, setSyncProgress] = useState(0);
+  // DEMO_SYNC: simulate 5–7s sync with progress
+  useEffect(() => {
+    if (!isDemoMode) return;
+    let pct = 0;
+    const totalMs = 5200 + Math.floor(Math.random()*1600);
+    const start = Date.now();
+    const t = setInterval(() => {
+      const elapsed = Date.now() - start;
+      pct = Math.min(99, Math.round( (elapsed/totalMs) * 100 ));
+      setSyncProgress(pct);
+      if (elapsed >= totalMs) {
+        clearInterval(t);
+        setSyncProgress(100);
+        setTimeout(() => onSyncComplete(), 350);
+      }
+    }, 120);
+    return () => clearInterval(t);
+  }, [onSyncComplete]);
   const [isInitialSync, setIsInitialSync] = useState(true);
   const [profile, setProfile] = useState<GmailProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +77,7 @@ export function EmailSyncStatus({ onSyncComplete }: EmailSyncStatusProps) {
 
     if (isInitialSync && gmailApi.isAuthenticated()) {
       performSync();
-    } else if (isInitialSync) {
+    } else if (isInitialSync && !isDemoMode) {
       // Fallback to demo mode
       setSyncStatus('Running in demo mode...');
       const interval = setInterval(() => {

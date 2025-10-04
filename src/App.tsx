@@ -3,6 +3,9 @@ import { LoginScreen } from './components/LoginScreen';
 import { EmailSyncStatus } from './components/EmailSyncStatus';
 import { Dashboard } from './components/Dashboard';
 import { EmailResultsScreen } from './components/EmailResultsScreen';
+import { ChatPanel } from './components/ChatPanel';
+import { ScriptOverlay } from './components/ScriptOverlay';
+import { isDemoMode } from './demo/config';
 import { useAuth } from './hooks/useAuth';
 
 type AppState = 'login' | 'syncing' | 'dashboard' | 'results';
@@ -74,6 +77,11 @@ export default function App() {
               query={selectedQuery}
               onBack={handleBackToDashboard}
             />
+              </div>
+              <div className="lg:col-span-1">
+                <ChatPanel />
+              </div>
+            </div>
           </div>
         </div>
       );
